@@ -648,7 +648,7 @@ class TimeCoverage(Coverage):
             self.parallel_map[self.rank]["src_global_y_overlap"].stop) for index_t in range(0, len(indexes_t))])
 
         times = self.read_axis_t(type="source_mpi")
-        source_time = times[indexes_t] - np.min(times)
+        source_time = times[indexes_t] - np.min(times[indexes_t])
 
         def to_decimal_days(td):
             return td.total_seconds() / (3600 * 24)
@@ -707,7 +707,7 @@ class TimeCoverage(Coverage):
             self.parallel_map[self.rank]["src_global_y_overlap"].stop) for index_t in range(0, len(indexes_t))])
 
         times = self.read_axis_t(type="source_mpi")
-        source_time = times[indexes_t] - np.min(times)
+        source_time = times[indexes_t] - np.min(times[indexes_t])
 
         def to_decimal_days(td):
             return td.total_seconds() / (3600 * 24)
