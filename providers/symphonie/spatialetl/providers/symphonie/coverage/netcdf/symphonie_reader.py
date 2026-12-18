@@ -125,6 +125,9 @@ La classe SymphonieReader permet de lire les données du format Symphonie
             else:
                 raise ValueError("Unable to decode file " + str(myFile))
 
+            if len(self.files) == 0:
+                raise ValueError(f"No SYMPHONIE files were found in {myFile}")
+
             self.ncfile = Dataset(self.files[0], 'r')
             self.last_opened_t_index = 0
         else:
@@ -444,11 +447,19 @@ La classe SymphonieReader permet de lire les données du format Symphonie
         return self.read_axis_y(xmin, xmax, ymin, ymax)
 
     def read_variable_2D_sea_binary_mask(self, xmin, xmax, ymin, ymax):
-        index_z = self.get_z_size() - 1  # At surface level
         try:
             if "mask_t" in self.grid.variables:
-                return np.ma.filled(self.grid.variables["mask_t"][index_z, ymin:ymax, xmin:xmax].astype(int),
-                                    fill_value=-9999)
+                mask_t = self.grid.variables["mask_t"]
+
+                if mask_t.ndim == 3:
+                    index_z = self.get_z_size() - 1  # At surface level
+                    mask = mask_t[index_z, ymin:ymax, xmin:xmax]
+                elif mask_t.ndim == 2:
+                    mask = mask_t[ymin:ymax, xmin:xmax]
+                else:
+                    raise ValueError(f"Unexpected mask_t dimensions: {mask_t.ndim}")
+
+                return np.ma.filled(mask.astype(int), fill_value=-9999)
             else:
                 logging.debug(
                     "No variables found for '" + str(VariableDefinition.LONG_NAME['2d_sea_binary_mask']) + "'")
@@ -464,8 +475,17 @@ La classe SymphonieReader permet de lire les données du format Symphonie
     def read_variable_3D_sea_binary_mask(self, xmin, xmax, ymin, ymax):
         try:
             if "mask_t" in self.grid.variables:
-                return np.ma.filled(self.grid.variables["mask_t"][:, ymin:ymax, xmin:xmax], fill_value=-9999).astype(
-                    int)
+                mask_t = self.grid.variables["mask_t"]
+
+                if mask_t.ndim == 2:
+                    mask_t = np.broadcast_to(
+                        mask_t[ymin:ymax, xmin:xmax],
+                        (self.get_z_size(), ymax - ymin, xmax - xmin)
+                    )
+                else:
+                    mask_t = mask_t[:, ymin:ymax, xmin:xmax]
+
+                return np.ma.filled(mask_t, fill_value=-9999).astype(int)
             else:
                 logging.debug(
                     "No variables found for '" + str(VariableDefinition.LONG_NAME['2d_sea_binary_mask']) + "'")

@@ -9,14 +9,14 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /tmp
 
-# Install GDAL 3.12.1
-RUN wget https://github.com/snale-net/pagure/archive/refs/heads/feat/updates_hdf5_netcdf.zip && \
-    unzip updates_hdf5_netcdf.zip && \
-    cd pagure-feat-updates_hdf5_netcdf && \
-    ./pagure.sh --prefix=/build --system=ubuntu --filter=GDAL --mode=docker && \
-    ./pagure.sh --prefix=/build --system=ubuntu --filter=CGAL --mode=docker
+# Install GDAL 3.13.4 & CGAL 6.1
+RUN wget https://github.com/snale-net/pagure/archive/refs/heads/develop.zip && \
+    unzip develop.zip && \
+    cd pagure-develop && \
+    ./pagure.sh --prefix=/build --system=ubuntu install gdal==3.13.4 --mode=docker && \
+    ./pagure.sh --prefix=/build --system=ubuntu install cgal==6.1 --mode=docker
 
-FROM fretif/python3.12-slim-spatialetl0.2.0:latest AS prebuilt
+FROM fretif/spatialetl-gdal-cgal-prebuilt:0.2.3 AS prebuilt
 FROM python:3.12-slim-trixie AS uvbin
 # Use the official Python 3.12 slim image for a lightweight base.
 FROM python:3.12-slim AS python-builder
@@ -60,37 +60,33 @@ COPY --from=prebuilt /lib/x86_64-linux-gnu/libcom_err.so.2 /usr/local/lib/libcom
 COPY --from=prebuilt /lib/x86_64-linux-gnu/libkrb5support.so.0 /usr/local/lib/libkrb5support.so.0
 COPY --from=prebuilt /lib/x86_64-linux-gnu/libkeyutils.so.1 /usr/local/lib/libkeyutils.so.1
 COPY --from=prebuilt /lib/x86_64-linux-gnu/libxml2.so.2 /usr/local/lib/libxml2.so.2
-#COPY --from=prebuilt /lib/x86_64-linux-gnu/libwebp.so.7 /usr/local/lib/libwebp.so.7
-#COPY --from=prebuilt /lib/x86_64-linux-gnu/libjpeg.so.62 /usr/local/lib/libjpeg.so.62
-#COPY --from=prebuilt /lib/x86_64-linux-gnu/libdeflate.so.0 /usr/local/lib/libdeflate.so.0
-#COPY --from=prebuilt /lib/x86_64-linux-gnu/libLerc.so.4 /usr/local/lib/libLerc.so.4
-#COPY --from=prebuilt /lib/x86_64-linux-gnu/libjbig.so.0 /usr/local/lib/libjbig.so.0
+COPY --from=prebuilt /lib/x86_64-linux-gnu/libgomp.so.1 /usr/local/lib/libgomp.so.1
 
 # Lib
 COPY --from=prebuilt /build/zlib/gcc142/1.2.11/lib /usr/local/lib
-COPY --from=prebuilt /build/lapack-blas/gcc142/3.9.1/lib /usr/local/lib
 COPY --from=prebuilt /build/hdf5/gcc142/1.14.6/lib /usr/local/lib
 COPY --from=prebuilt /build/netcdf/hdf5.146/gcc142/c/4.9.3/lib /usr/local/lib
 COPY --from=prebuilt /build/tiff/gcc142/4.4.0/lib /usr/local/lib
 COPY --from=prebuilt /build/geos/gcc142/3.14.1/lib /usr/local/lib
 COPY --from=prebuilt /build/sqlite/gcc142/3.36.0/lib /usr/local/lib
 COPY --from=prebuilt /build/proj/gcc142/9.7.1/lib /usr/local/lib
-COPY --from=prebuilt /build/gdal/gcc142/3.12.1/lib /usr/local/lib
-COPY --from=prebuilt /build/boost/py37/gcc142/1.90.0/lib /usr/local/lib
+COPY --from=prebuilt /build/lerc/gcc142/4.3.1/lib /usr/local/lib
+COPY --from=prebuilt /build/gdal/gcc142/3.13.4/lib /usr/local/lib
+COPY --from=prebuilt /build/boost/gcc142/1.90.0/lib /usr/local/lib
 COPY --from=prebuilt /build/cgal/gcc142/6.1/lib /usr/local/lib
 RUN ldconfig
 
 # Include
-COPY --from=prebuilt /build/gdal/gcc142/3.12.1/include /usr/local/include
-COPY --from=prebuilt /build/boost/py37/gcc142/1.90.0/include /usr/local/include
+COPY --from=prebuilt /build/gdal/gcc142/3.13.4/include /usr/local/include
+COPY --from=prebuilt /build/boost/gcc142/1.90.0/include /usr/local/include
 COPY --from=prebuilt /build/cgal/gcc142/6.1/include /usr/local/include
 
 # Bin
-COPY --from=prebuilt /build/gdal/gcc142/3.12.1/bin/ /usr/local/bin/
+COPY --from=prebuilt /build/gdal/gcc142/3.13.4/bin/ /usr/local/bin/
 
 ENV CGAL_DIR=/usr/local/include
 ENV UV_NO_DEV=1
-ENV UV_SYSTEM_PYTHON=1
+ENV UV_PIP_SYSTEM_PYTHON=1
 ENV UV_COMPILE_BYTECODE=1
 
 # Set the working directory to /app
@@ -133,27 +129,28 @@ COPY --from=prebuilt /lib/x86_64-linux-gnu/libcom_err.so.2 /usr/local/lib/libcom
 COPY --from=prebuilt /lib/x86_64-linux-gnu/libkrb5support.so.0 /usr/local/lib/libkrb5support.so.0
 COPY --from=prebuilt /lib/x86_64-linux-gnu/libkeyutils.so.1 /usr/local/lib/libkeyutils.so.1
 COPY --from=prebuilt /lib/x86_64-linux-gnu/libxml2.so.2 /usr/local/lib/libxml2.so.2
+COPY --from=prebuilt /lib/x86_64-linux-gnu/libgomp.so.1 /usr/local/lib/libgomp.so.1
 
 # Lib
 COPY --from=prebuilt /build/zlib/gcc142/1.2.11/lib /usr/local/lib
-COPY --from=prebuilt /build/lapack-blas/gcc142/3.9.1/lib /usr/local/lib
 COPY --from=prebuilt /build/hdf5/gcc142/1.14.6/lib /usr/local/lib
 COPY --from=prebuilt /build/netcdf/hdf5.146/gcc142/c/4.9.3/lib /usr/local/lib
 COPY --from=prebuilt /build/tiff/gcc142/4.4.0/lib /usr/local/lib
 COPY --from=prebuilt /build/geos/gcc142/3.14.1/lib /usr/local/lib
 COPY --from=prebuilt /build/sqlite/gcc142/3.36.0/lib /usr/local/lib
 COPY --from=prebuilt /build/proj/gcc142/9.7.1/lib /usr/local/lib
-COPY --from=prebuilt /build/gdal/gcc142/3.12.1/lib /usr/local/lib
-COPY --from=prebuilt /build/boost/py37/gcc142/1.90.0/lib /usr/local/lib
+COPY --from=prebuilt /build/lerc/gcc142/4.3.1/lib /usr/local/lib
+COPY --from=prebuilt /build/gdal/gcc142/3.13.4/lib /usr/local/lib
+COPY --from=prebuilt /build/boost/gcc142/1.90.0/lib /usr/local/lib
 COPY --from=prebuilt /build/cgal/gcc142/6.1/lib /usr/local/lib
 RUN ldconfig
 
 # Share
 COPY --from=prebuilt /build/proj/gcc142/9.7.1/share/ /usr/local/share/
-COPY --from=prebuilt /build/gdal/gcc142/3.12.1/share/ /usr/local/share/
+COPY --from=prebuilt /build/gdal/gcc142/3.13.4/share/ /usr/local/share/
 
 # Bin
-COPY --from=prebuilt /build/gdal/gcc142/3.12.1/bin/ /usr/local/bin/
+COPY --from=prebuilt /build/gdal/gcc142/3.13.4/bin/ /usr/local/bin/
 
 # Export
 ENV GDAL_DATA="/usr/local/share/gdal"
