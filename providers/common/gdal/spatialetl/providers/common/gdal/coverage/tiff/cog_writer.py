@@ -406,17 +406,20 @@ class COGWriter(TiffWriter):
                 )
 
             # Write COG file
-            gdal.Translate(
+            gdal.Warp(
                 file,
                 ds,
                 format="COG",
+                dstSRS="EPSG:3857",
+                resampleAlg="bilinear",
                 creationOptions=[
+                    "TILING_SCHEME=GoogleMapsCompatible",
                     "COMPRESS=DEFLATE",
-                    "PREDICTOR=FLOATING_POINT",
-                    "BLOCKSIZE=512",
-                    "OVERVIEWS=AUTO",
-                    "BIGTIFF=IF_SAFER",
-                ],
+                    "ALIGNED_LEVELS=4",
+                    "OVERVIEW_RESAMPLING=AVERAGE",
+                    "OVERVIEWS=IGNORE_EXISTING",
+                    "NUM_THREADS=ALL_CPUS",
+                ]
             )
 
         ds = None

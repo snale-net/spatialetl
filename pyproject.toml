@@ -25,11 +25,11 @@ build-backend = "hatchling.build"
 [project]
 name = "spatialetl"
 version = "0.2.3"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 authors = [
   {name = "Fabien RÉTIF", email = "fabien.retif@snale.net"},
 ]
-description = "Extract - Transform - Load (ETL) of geospatial data, that is, digital geospatial information representing space and time-varying phenomena. This python package deals with multi-dimensional gridded data and multi-dimensional multi-point data."
+description = "A modular Python framework for ETL and processing of multidimensional geospatial and scientific data, with extensible providers for scientific formats and numerical models."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICEN[CS]E.*"]
@@ -41,8 +41,8 @@ packages = []
 
 [project.urls]
 Homepage = "https://lab.snale.net/produits/pyspatialetl"
-Documentation = "https://readthedocs.org"
-Repository = "https://github.com/snale-net/SpatialETL.git"
+Documentation = "https://spatialetl.readthedocs.io/"
+Repository = "https://github.com/snale-net/spatialetl.git"
 
 [tool.setuptools.packages.find]
 exclude = ["spatialetl.providers","spatialetl.providers.*","*.tests", "*.tests.*", "tests.*", "tests", "examples"]
